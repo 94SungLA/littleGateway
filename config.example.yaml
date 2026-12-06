@@ -1,0 +1,30 @@
+# Required for production. Set during installation from the device's Tailscale DNS name.
+public_origin: null
+admins: []
+viewers: []
+ethernet_interface: eth0
+vpn_interface: tailscale0
+primary_interface: eth0
+# Internet ICMP and DNS checks. Null disables a check.
+internet_probe: 1.1.1.1
+dns_probe: example.com
+# Add only individually authorized hosts. Campus checks use ICMP every 30 seconds.
+target_list: []
+# - id: campus-service
+#   label: Campus service
+#   host: service.example.edu
+#   tests: [dns, ping]
+#   campus: true
+controls_enabled: false
+preferences:
+  display_name: littleGateway
+  language: en
+  theme: dark
+  interval_seconds: 2
+  retention_days: 35
+  thresholds:
+    cpu_percent: 90
+    memory_percent: 90
+    storage_percent: 90
+    temperature_c: 80
+  dashboard_notifications: true

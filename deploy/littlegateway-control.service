@@ -1,0 +1,33 @@
+[Unit]
+Description=littleGateway fixed control agent
+Requires=littlegateway-control.socket
+After=littlegateway-control.socket
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/littlegateway/current
+ExecStart=/usr/bin/python3 -B -m agent.control
+Restart=on-failure
+RestartSec=2
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=64M
+CPUQuota=15%
+TasksMax=16

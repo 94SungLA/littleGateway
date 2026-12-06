@@ -1,0 +1,13 @@
+[Unit]
+Description=littleGateway privileged control socket
+
+[Socket]
+ListenStream=/run/littlegateway-control.sock
+SocketUser=root
+SocketGroup=littlegateway
+SocketMode=0660
+RemoveOnStop=yes
+Backlog=4
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,49 @@
+[Unit]
+Description=littleGateway dashboard
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=littlegateway
+Group=littlegateway
+SupplementaryGroups=video
+WorkingDirectory=/opt/littlegateway/current
+EnvironmentFile=/etc/littlegateway/service.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/littlegateway/current/.venv/bin/python -m backend --config /etc/littlegateway/config.yaml --database /var/lib/littlegateway/metrics.sqlite3 --frontend /opt/littlegateway/current/frontend/dist --port ${LITTLEGATEWAY_PORT}
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=12
+UMask=0077
+StateDirectory=littlegateway
+StateDirectoryMode=0750
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateTmp=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+DevicePolicy=closed
+DeviceAllow=/dev/vcio rw
+DeviceAllow=/dev/vchiq rw
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+MemoryMax=256M
+CPUQuota=35%
+TasksMax=48
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target
