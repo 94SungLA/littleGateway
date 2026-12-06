@@ -27,8 +27,8 @@ export function TrafficChart({ points, t, language, duration = 60 }: {
             <linearGradient id={`${id}-tx`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--blue)" stopOpacity={0.23} /><stop offset="95%" stopColor="var(--blue)" stopOpacity={0.015} /></linearGradient>
           </defs>
           <CartesianGrid stroke="var(--line)" strokeDasharray="4 4" vertical={false} />
-          <XAxis dataKey="at" type="number" domain={[start, end]} tickCount={5} tickFormatter={axisTime} tickLine={false} axisLine={false} minTickGap={24} />
-          <YAxis tickFormatter={value => bytes(value, true) ?? ''} width={78} tickLine={false} axisLine={false} tickCount={5} domain={[0, 'auto']} />
+          <XAxis dataKey="at" type="number" domain={[start, end]} tickCount={5} tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={axisTime} tickLine={false} axisLine={false} minTickGap={24} />
+          <YAxis tickFormatter={value => bytes(value, true) ?? ''} width={78} tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} tickCount={5} domain={[0, 'auto']} />
           <Tooltip labelFormatter={value => axisTime(Number(value))} formatter={value => bytes(Number(value), true) ?? '—'} />
           <Area dataKey="rx_bps" name={t('Download')} type="monotone" stroke="var(--accent)" fill={`url(#${id}-rx)`} strokeWidth={2} isAnimationActive={false} dot={visible.length === 1} />
           <Area dataKey="tx_bps" name={t('Upload')} type="monotone" stroke="var(--blue)" fill={`url(#${id}-tx)`} strokeWidth={2} isAnimationActive={false} dot={visible.length === 1} />

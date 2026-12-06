@@ -12,6 +12,7 @@ SupplementaryGroups=video
 WorkingDirectory=/opt/littlegateway/current
 EnvironmentFile=/etc/littlegateway/service.env
 Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=MALLOC_ARENA_MAX=2
 ExecStart=/opt/littlegateway/current/.venv/bin/python -m backend --config /etc/littlegateway/config.yaml --database /var/lib/littlegateway/metrics.sqlite3 --frontend /opt/littlegateway/current/frontend/dist --port ${LITTLEGATEWAY_PORT}
 Restart=on-failure
 RestartSec=3
@@ -41,6 +42,7 @@ DeviceAllow=/dev/vchiq rw
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native
 MemoryMax=256M
+LimitAS=1G
 CPUQuota=35%
 TasksMax=48
 LimitNOFILE=1024

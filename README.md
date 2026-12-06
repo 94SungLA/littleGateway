@@ -46,7 +46,7 @@ npm run test:ui
 
 ## 安裝與發布
 
-支援已加入 Tailnet 的 Debian 12 ARM64 裝置。確認 Tailscale 已運行、MagicDNS 提供 `.ts.net` 名稱，以及 Tailnet 已允許 Serve HTTPS 憑證。若 Tailnet 尚未啟用 HTTPS，由管理員自行同意並在 Tailscale 管理介面設定。使用目前適用的 Tailnet 存取規則，網站另有應用程式身分白名單。 [Tailscale Serve 文件](https://tailscale.com/docs/features/tailscale-serve)
+支援已加入 Tailnet 的 Debian 12 ARM64 裝置。確認 Tailscale 已運行、MagicDNS 提供 `.ts.net` 名稱，以及 Tailnet 已允許 Serve HTTPS 憑證。若 Tailnet 尚未啟用 HTTPS，由管理員自行同意並在 Tailscale 管理介面設定。申請公用 CA 的憑證時，完整裝置 DNS 名稱會寫入公開的憑證透明度紀錄。網站的存取仍受 Tailnet 政策與應用程式身分白名單限制。 [Tailscale Serve 文件](https://tailscale.com/docs/features/tailscale-serve) [Tailscale 憑證說明](https://tailscale.com/docs/how-to/set-up-https-certificates)
 
 在開發機製作傳輸用的壓縮檔。
 

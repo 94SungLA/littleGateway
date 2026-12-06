@@ -53,7 +53,7 @@ if [[ $(cat /proc/sys/net/ipv4/ip_forward) != 1 ]]; then
     echo 'IPv4 forwarding is currently disabled. The dashboard will report this state.' >&2
 fi
 if ((WITH_PACKAGES)); then
-    apt-get install -y --no-install-recommends --no-upgrade python3-venv iproute2 iputils-ping traceroute curl
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --no-upgrade python3-venv iproute2 iputils-ping traceroute curl
 fi
 for tool in ss getent curl; do
     command -v "$tool" >/dev/null || { echo "Missing $tool. Use --install-deps if authorized." >&2; exit 1; }

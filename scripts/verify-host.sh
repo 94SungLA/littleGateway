@@ -31,14 +31,24 @@ ss -H -ltnp "sport = :$PORT"
 ready
 printf '\n'
 systemd-analyze verify /etc/systemd/system/littlegateway{,-agent,-control}.service /etc/systemd/system/littlegateway-control.socket
-systemctl show littlegateway.service --property=User,Group,MainPID,MemoryCurrent,CPUUsageNSec,NoNewPrivileges,CapabilityBoundingSet
+systemctl show littlegateway.service --property=User,Group,MainPID,MemoryCurrent,CPUUsageNSec,LimitAS,NoNewPrivileges,CapabilityBoundingSet
 PID=$(systemctl show littlegateway.service --property=MainPID --value)
 ps -p "$PID" -o user,pid,%cpu,rss,etime
 test "$(ps -p "$PID" -o uid= | xargs)" = "$(id -u littlegateway)"
-RESPONSE=$(runuser -u littlegateway -- curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' \
-  --max-time 3 "http://127.0.0.1:$PORT/api/status" -H "Host: $(python3 -c 'import json; p=json.load(open("/etc/littlegateway/serve-owned.json")); print(p["hostname"] + (":" + str(p["https_port"]) if p["https_port"]!=443 else ""))')" \
-  -H 'Tailscale-User-Login: localhost-check@example.invalid')
-test "$RESPONSE" = 403
+(
+    cd /opt/littlegateway/current
+    ORIGIN=$(.venv/bin/python -c 'import yaml; print(yaml.safe_load(open("/etc/littlegateway/config.yaml"))["public_origin"])')
+    LOGIN=$(.venv/bin/python -c 'import yaml; print(yaml.safe_load(open("/etc/littlegateway/config.yaml"))["admins"][0])')
+    HOST=${ORIGIN#https://}
+    URL="http://127.0.0.1:$PORT/api/status"
+    unauthorized=$(curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' --max-time 3 \
+        "$URL" -H "Host: $HOST" -H 'Tailscale-User-Login: localhost-check@example.invalid')
+    spoofed=$(runuser -u littlegateway -- curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' \
+        --max-time 3 "$URL" -H "Host: $HOST" -H "Tailscale-User-Login: $LOGIN")
+    test "$unauthorized" = 403
+    test "$spoofed" = 403
+    printf 'Unknown identity and unprivileged allowlisted-header spoof: HTTP %s and %s.\n' "$unauthorized" "$spoofed"
+)
 tailscale serve status
 if [[ $1 == --cycle-dashboard ]]; then
     BASELINE=$(snapshot)
