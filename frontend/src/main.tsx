@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Activity, Cable, ChevronRight, Gauge, Languages, Menu, Network, PanelLeftClose, PanelLeftOpen,
+  Activity, Cable, ChevronRight, CircleGauge, Gauge, Languages, Menu, Network, PanelLeftClose, PanelLeftOpen,
   ScrollText, Server, Settings2, ShieldCheck, SunMoon, Wrench, X,
 } from 'lucide-react'
 import { useLive, useQuery } from './api'
@@ -11,6 +11,7 @@ import { translator, type Translate } from './i18n'
 import { DiagnosticsPage, LogsPage, SettingsPage } from './pages/administration'
 import { NetworkPage, SystemPage, TailscalePage, TrafficPage } from './pages/monitoring'
 import { Overview } from './pages/overview'
+import { SpeedTestPage } from './pages/speedtest'
 import type { Language, Preferences, Settings, Status, Theme } from './types'
 import './styles.css'
 
@@ -19,6 +20,7 @@ const pages = [
   { id: 'network', name: 'Network', Icon: Cable },
   { id: 'tailscale', name: 'Tailscale', Icon: ShieldCheck },
   { id: 'traffic', name: 'Traffic', Icon: Activity },
+  { id: 'speedtest', name: 'Speed Test', Icon: CircleGauge },
   { id: 'system', name: 'System', Icon: Server },
   { id: 'diagnostics', name: 'Diagnostics', Icon: Wrench },
   { id: 'logs', name: 'Logs', Icon: ScrollText },
@@ -120,6 +122,7 @@ function App() {
       case 'network': return <NetworkPage {...props} />
       case 'tailscale': return <TailscalePage {...props} />
       case 'traffic': return <TrafficPage {...props} />
+      case 'speedtest': return <SpeedTestPage {...props} />
       case 'system': return <SystemPage {...props} />
       case 'diagnostics': return <DiagnosticsPage {...props} />
       case 'logs': return <LogsPage {...props} />
@@ -138,8 +141,8 @@ function App() {
         <Button variant="ghost" className="mobile-close icon-button" onClick={() => setMenu(false)} aria-label={t('Close')}><X size={19} /></Button>
       </div>
       <nav aria-label={t('Gateway')}>
-        <NavGroup title="Monitoring" items={pages.slice(0, 5)} page={page} navigate={navigate} t={t} />
-        <NavGroup title="Administration" items={pages.slice(5)} page={page} navigate={navigate} t={t} />
+        <NavGroup title="Monitoring" items={pages.slice(0, 6)} page={page} navigate={navigate} t={t} />
+        <NavGroup title="Administration" items={pages.slice(6)} page={page} navigate={navigate} t={t} />
       </nav>
       <div className="sidebar-footer">
         <div className="sidebar-device"><Server size={18} /><div><strong>{status.data?.display_name ?? 'littleGateway'}</strong><small>{version.data ? `v${version.data.version}` : 'littleGateway'}</small></div></div>

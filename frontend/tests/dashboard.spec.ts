@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const pages = ['Overview', 'Network', 'Tailscale', 'Traffic', 'System', 'Diagnostics', 'Logs', 'Settings']
+const pages = ['Overview', 'Network', 'Tailscale', 'Traffic', 'Speed Test', 'System', 'Diagnostics', 'Logs', 'Settings']
 const layouts = [
   { name: 'desktop', width: 1440, height: 960 },
   { name: 'tablet', width: 820, height: 1000 },

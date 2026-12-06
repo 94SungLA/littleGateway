@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from backend.models.config import Preferences
+from backend.models.speedtest import TestResult
 
 RANGES = {"1m": (60, 1), "1h": (3600, 60), "24h": (86400, 300), "7d": (604800, 1800), "30d": (2592000, 10800)}
 DAY = 86400
@@ -29,6 +30,11 @@ class Store:
                 level TEXT NOT NULL, message TEXT NOT NULL, actor TEXT
             );
             CREATE INDEX IF NOT EXISTS events_by_time ON events(at);
+            CREATE TABLE IF NOT EXISTS speedtests (
+                id TEXT PRIMARY KEY, at INTEGER NOT NULL, mode TEXT NOT NULL, result TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS speedtests_by_time ON speedtests(at DESC, id DESC);
+            CREATE INDEX IF NOT EXISTS speedtests_by_mode ON speedtests(mode, at DESC, id DESC);
             CREATE TABLE IF NOT EXISTS settings (
                 singleton INTEGER PRIMARY KEY CHECK (singleton = 1), document TEXT NOT NULL
             );
@@ -96,10 +102,43 @@ class Store:
                 rows,
             )
 
+    def save_speedtest(self, result: TestResult):
+        with self.db:
+            self.db.execute(
+                "INSERT INTO speedtests VALUES (?, ?, ?, ?)",
+                (str(result.id), result.at, result.mode, result.model_dump_json()),
+            )
+            self._event(
+                "audit",
+                "warning" if result.status == "failed" else "info",
+                f"Speed test {result.mode} {result.status} ({result.id})",
+                result.client,
+            )
+
+    def speedtest(self, id: str) -> TestResult | None:
+        row = self.db.execute("SELECT result FROM speedtests WHERE id = ?", (id,)).fetchone()
+        return TestResult.model_validate_json(row["result"]) if row else None
+
+    def speed_history(self, mode: str | None, limit: int, before: tuple[int, str] | None = None):
+        filters, params = [], []
+        if mode:
+            filters.append("mode = ?")
+            params.append(mode)
+        if before:
+            filters.append("(at, id) < (?, ?)")
+            params.extend(before)
+        where = " WHERE " + " AND ".join(filters) if filters else ""
+        rows = self.db.execute(
+            f"SELECT result FROM speedtests{where} ORDER BY at DESC, id DESC LIMIT ?",
+            (*params, limit),
+        )
+        return [TestResult.model_validate_json(row["result"]) for row in rows]
+
     def prune(self, cutoff: int):
         with self.db:
             self.db.execute("DELETE FROM traffic WHERE minute < ?", (cutoff // 60 * 60,))
             self.db.execute("DELETE FROM events WHERE at < ?", (cutoff,))
+            self.db.execute("DELETE FROM speedtests WHERE at < ?", (cutoff,))
 
     def history(self, interface: str, start: int, size: int) -> list[dict]:
         return [

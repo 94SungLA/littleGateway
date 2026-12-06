@@ -10,6 +10,7 @@ littleGateway 是為 Raspberry Pi 子網路閘道設計的自架監控後台。�
 | Network | 介面、位址、速率、封包計數器、DHCP、預設路由及 IPv4/IPv6 路由表 |
 | Tailscale | 節點身分、Peers、DERP、DNS、出口節點與本機宣告的路由 |
 | Traffic | 每介面即時與歷史流量、每小時至 30 天視圖、UTC 日／月統計 |
+| Speed Test | Tailscale、Internet、LAN 網路測速、趨勢與 CSV |
 | System | 硬體、核心、儲存、交換空間、韌體降頻旗標與 systemd 狀態 |
 | Diagnostics | 固定命令、個別授權的目標、超時、輸出上限、限流與稽核 |
 | Logs | 儀表板、Tailscale、系統警告、健康轉移及管理操作，支援搜尋、時間與等級篩選 |
@@ -126,3 +127,21 @@ sudo bash /opt/littlegateway/current/uninstall.sh
 解除安裝會移除自己建立、且仍與所有權紀錄相符的 Serve 端點與 systemd 單元。保留部署設定、SQLite、安裝版本及備份，以便日後再安裝或離線取回資料。若 Serve 端點已被人工調整，解除安裝會停止並要求主機管理員檢視。既有 Tailscale 子網路路由、服務及外部 Serve 端點不受儀表板的服務管理影響。
 
 MIT License 詳見 [LICENSE](LICENSE)。
+
+## 網路測速
+
+從側邊欄開啟 **網路測速**。測速需要管理員身分，Viewer 可讀取歷史和匯出 CSV。Quick、Standard、Extended 各方向預設為 5、10、20 秒，速度可切換 Mbps 和 MB/s。三個模式都使用手動觸發，整台閘道同時只執行一個工作。結果標示為目前部署位置的網路實測。
+
+| 模式 | 測量路徑與方法 |
+| --- | --- |
+| Tailscale | 瀏覽器透過 Tailscale Serve HTTPS 下載串流及上傳隨機資料。支援原生 HTTP/2 或 HTTP/3 request stream 的瀏覽器使用單一上傳串流，其他瀏覽器使用最多四條有界的 HTTP 區塊請求。下載以瀏覽器收到的位元組計算，上傳以閘道接收的位元組計算。結果包含瀏覽器、TLS、代理、VPN 及兩側處理成本。 |
+| Internet | Pi 以有界 HTTPS 傳輸測試對外效能，預設使用 Cloudflare 公開測速端點。自動模式比較已設定且可用端點的 RTT，也可手動選擇。使用版本鎖定的開源 HTTPX 串流介面直接執行，以控制每方向的資料預算和時間。開源 HTTP 測量模式無需安裝或接受專有測速 CLI 的授權。 [Cloudflare 測速實作](https://github.com/cloudflare/speedtest) |
+| LAN | 非 root 程序以 iperf3 對 YAML 白名單內的單一 IP 執行 TCP 或 UDP 雙方向測試，支援每方向 3–20 秒與最多四條平行串流。系統提供 iperf3，且管理員設定具授權的測速主機後才可執行。 [Debian 12 iperf3 手冊](https://manpages.debian.org/bookworm/iperf3/iperf3.1.en.html) |
+
+Tailscale 與 Internet 的閒置及負載延遲使用各階段應用層 RTT 的中位數，抖動使用相鄰閒置 RTT 絕對差的平均。峰值取自實際傳輸速率樣本。Tailscale Direct 或 DERP 只有近期節點快取能可靠比對實際來源時才會填入。LAN 的 UDP 抖動與遺失率取雙方向接收統計中較高的值。Internet HTTPS 模式無法可靠推導封包遺失率。LAN 使用 Debian 12 的 iperf3 JSON 摘要，測試進度呈現目前階段，方向結束後才會取得該方向的每秒樣本。
+
+`speedtest` 設定支援每方向最高流量、最高速率、單獨的 UDP 速率上限及冷卻時間。表單可下調此次測試的流量上限。Internet 自訂伺服器必須是可信任的公開 HTTPS 端點，並相容 `/__down?bytes=N` 與 `POST /__up`。瀏覽器與 Internet 方向以應用層位元組限制流量，LAN 以 iperf3 的分流速率和時間限制流量。傳輸需要持續的 WebSocket 控制連線，斷線、取消或逾時會結束工作。歷史沿用 SQLite 保留天數，CSV 至多匯出最近 5,000 筆符合模式的資料。
+
+測速 API 包含 `GET /api/speedtest/capabilities`、`POST /api/speedtest/start`、`GET /api/speedtest/{id}`、`POST /api/speedtest/{id}/cancel`、`GET /api/speedtest/history` 及 `GET /api/speedtest/history.csv`。使用 `WS /ws/speedtest/{id}` 追蹤工作。瀏覽器傳輸使用同一工作專用的短效權杖。
+
+本機瀏覽器驗收可在測試 YAML 將 `speedtest.max_mib_per_direction` 設為 4、`cooldown_seconds` 設為 10，並用新的測試 SQLite 資料庫啟動開發模式。Speed Test 瀏覽器測試會產生實際回環流量。

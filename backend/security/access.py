@@ -93,16 +93,18 @@ class Access:
         if not origin or only_header(connection, "origin") != origin:
             raise AccessError("invalid_origin", "The dashboard origin does not match.", 403)
 
-    def mutation(self, connection: HTTPConnection, user: User):
+    def mutation(self, connection: HTTPConnection, user: User, *, media_type="application/json"):
         if user.role != "admin":
             raise AccessError("admin_required", "An administrator is required.", 403)
         self.check_origin(connection)
         content_type = only_header(connection, "content-type") or ""
         if (
             only_header(connection, "x-littlegateway-csrf") != "1"
-            or content_type.split(";", 1)[0] != "application/json"
+            or content_type.split(";", 1)[0] != media_type
         ):
-            raise AccessError("csrf", "The dashboard CSRF header and a JSON body are required.", 403)
+            raise AccessError(
+                "csrf", "The dashboard CSRF header and expected content type are required.", 403
+            )
 
 
 class Limits:

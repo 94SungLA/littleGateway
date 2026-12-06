@@ -66,6 +66,73 @@ class Preferences(StrictModel):
     dashboard_notifications: bool = True
 
 
+class InternetTarget(StrictModel):
+    id: TargetID
+    label: str = Field(min_length=1, max_length=70)
+    location: str = Field(min_length=1, max_length=60)
+    url: str = Field(min_length=9, max_length=150)
+
+    @field_validator("url")
+    @classmethod
+    def check_url(cls, value):
+        parts = urlsplit(value)
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.netloc != parts.hostname
+            or parts.path
+            or parts.query
+            or parts.fragment
+            or "." not in parts.hostname
+        ):
+            raise ValueError("expected a public HTTPS origin without credentials, port or path")
+        try:
+            ipaddress.ip_address(parts.hostname)
+        except ValueError:
+            valid_host(parts.hostname)
+        else:
+            raise ValueError("expected a DNS hostname")
+        return value
+
+
+class LanTarget(StrictModel):
+    id: TargetID
+    label: str = Field(min_length=1, max_length=70)
+    host: str = Field(min_length=1, max_length=45)
+    port: int = Field(default=5201, ge=1024, le=65535)
+
+    @field_validator("host")
+    @classmethod
+    def check_host(cls, value):
+        address = ipaddress.ip_address(valid_host(value))
+        if address.is_loopback or address.is_link_local or address.is_reserved or "%" in value:
+            raise ValueError("expected an individually approved unicast target IP")
+        return str(address)
+
+
+class SpeedConfig(StrictModel):
+    max_mib_per_direction: int = Field(default=96, ge=4, le=256)
+    rate_mbps: int = Field(default=140, ge=5, le=250)
+    udp_mbps: int = Field(default=12, ge=1, le=25)
+    cooldown_seconds: int = Field(default=20, ge=10, le=300)
+    internet_targets: list[InternetTarget] = Field(
+        default_factory=lambda: [
+            InternetTarget(
+                id="cloudflare", label="Cloudflare", location="Anycast", url="https://speed.cloudflare.com"
+            ),
+        ],
+        max_length=8,
+    )
+    lan_targets: list[LanTarget] = Field(default_factory=list, max_length=16)
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        for targets in (self.internet_targets, self.lan_targets):
+            if len({target.id for target in targets}) != len(targets):
+                raise ValueError("benchmark target IDs must be unique per mode")
+        return self
+
+
 class Config(StrictModel):
     public_origin: str | None = None
     admins: list[Annotated[str, Field(pattern=LOGIN)]] = Field(default_factory=list, max_length=64)
@@ -77,6 +144,7 @@ class Config(StrictModel):
     internet_probe: str | None = None
     dns_probe: str | None = None
     controls_enabled: bool = False
+    speedtest: SpeedConfig = Field(default_factory=SpeedConfig)
     preferences: Preferences = Field(default_factory=Preferences)
 
     @field_validator("public_origin")

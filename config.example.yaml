@@ -28,3 +28,20 @@ preferences:
     storage_percent: 90
     temperature_c: 80
   dashboard_notifications: true
+
+# Manual benchmarks. Internet targets implement the Cloudflare measurement HTTP paths.
+speedtest:
+  max_mib_per_direction: 96
+  rate_mbps: 140
+  udp_mbps: 12
+  cooldown_seconds: 20
+  internet_targets:
+    - id: cloudflare
+      label: Cloudflare
+      location: Anycast
+      url: https://speed.cloudflare.com
+  lan_targets: []
+  # - id: approved-host
+  #   label: Authorized iperf3 host
+  #   host: 192.0.2.10
+  #   port: 5201

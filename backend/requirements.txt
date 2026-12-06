@@ -16,3 +16,6 @@ typing-extensions==4.16.0
 typing-inspection==0.4.5
 uvicorn==0.55.0
 websockets==16.1.1
+certifi==2026.11.20
+httpcore==1.0.9
+httpx==0.29.0

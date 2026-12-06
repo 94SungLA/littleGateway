@@ -189,16 +189,28 @@ def plan(args):
         if local_port is None:
             raise ValueError("No candidate loopback port is available.")
     origin = f"https://{hostname}" + (f":{https_port}" if https_port != 443 else "")
-    config = read_config(CONFIG if CONFIG.is_file() else args.example).model_dump(mode="json")
+    existing = CONFIG.is_file()
+    previous = read_config(CONFIG if existing else args.example)
+    config = previous.model_dump(mode="json")
     config["public_origin"] = origin
     if args.admin:
         config["admins"] = list(dict.fromkeys([*config["admins"], *args.admin]))
     parsed = Config.model_validate(config)
     if not parsed.admins:
         raise ValueError("Configure the first allowed Tailscale login with --admin LOGIN.")
+    same = existing and previous.public_origin == parsed.public_origin and previous.admins == parsed.admins
+    document = (
+        CONFIG.read_text(encoding="utf-8")
+        if same
+        else yaml.safe_dump(
+            config,
+            sort_keys=False,
+            allow_unicode=True,
+        )
+    )
     atomic(
         args.output / "config.yaml",
-        yaml.safe_dump(config, sort_keys=False, allow_unicode=True),
+        document,
         mode=0o640,
         group=grp.getgrnam("littlegateway").gr_gid,
     )

@@ -1,4 +1,5 @@
 import asyncio
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,17 +12,20 @@ from starlette.exceptions import HTTPException
 from backend import __version__
 from backend.models.api import ErrorResponse
 from backend.models.config import Config
+from backend.routers import speedtest
 from backend.routers.api import router, sockets
 from backend.security.access import Access, AccessError, Limits, only_header
 from backend.services.controls import Controls
 from backend.services.diagnostics import Diagnostics
 from backend.services.monitor import Monitor
+from backend.services.speedtest import SpeedTests
 
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
     "frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
 )
+SPEED_UPLOAD = re.compile(r"/api/speedtest/[0-9a-fA-F-]{36}/upload$")
 SECURITY_HEADERS = {
     "content-security-policy": CSP,
     "x-content-type-options": "nosniff",
@@ -53,12 +57,14 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.monitor = Monitor(config, database, snapshot)
+        app.state.speedtests = SpeedTests(config.speedtest, app.state.monitor)
         tasks = app.state.monitor.run() if collect else []
         try:
             if collect:
                 await asyncio.wait_for(app.state.monitor.ready.wait(), timeout=5)
             yield
         finally:
+            await app.state.speedtests.close()
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
@@ -100,9 +106,13 @@ def create_app(
             return JSONResponse({"ready": True}, headers=SECURITY_HEADERS)
         try:
             user = request.state.user = app.state.access.user(request)
-            if request.url.path.startswith("/api/"):
+            binary_upload = request.method == "POST" and SPEED_UPLOAD.fullmatch(request.url.path)
+            if request.url.path.startswith("/api/") and not binary_upload:
                 app.state.limits.check(user.login, "api", 300, 60)
-            if request.method == "POST":
+            if binary_upload:
+                app.state.access.mutation(request, user, media_type="application/octet-stream")
+                app.state.limits.check(user.login, "speedtest-upload", 650, 60)
+            elif request.method == "POST":
                 app.state.access.mutation(request, user)
                 length = only_header(request, "content-length")
                 if not length or not length.isascii() or not length.isdigit() or len(length) > 6:
@@ -137,6 +147,8 @@ def create_app(
 
     app.include_router(router)
     app.include_router(sockets)
+    app.include_router(speedtest.router)
+    app.include_router(speedtest.sockets)
     if (frontend / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="assets")
 
@@ -149,6 +161,7 @@ def create_app(
             "network",
             "tailscale",
             "traffic",
+            "speedtest",
             "system",
             "diagnostics",
             "logs",
